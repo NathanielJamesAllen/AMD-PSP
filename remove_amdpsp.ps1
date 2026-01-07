@@ -16,13 +16,13 @@ $parsed = foreach ($m in $drivers) {
     }
 }
 
-Write-Host "`n=== DEBUG: Parsed drivers ==="
+Write-Output "`n=== DEBUG: Parsed drivers ==="
 
 $psp = $parsed | Where-Object { $_.OriginalName -ieq "amdpsp.inf" }
 $psp | Format-Table -AutoSize
 
 if (-not $psp) {
-    Write-Host "No AMD PSP drivers found."
+    Write-Output "No AMD PSP drivers found."
     exit
 }
 
@@ -33,22 +33,19 @@ foreach ($drv in $psp) {
     $verObj = [version]$drv.Version
 
     if ($verObj -ge $minVersion) {
-        Write-Host "AMD PSP version $verObj is update to date. Exiting."
+        Write-Output "AMD PSP version $verObj is update to date. Exiting."
         exit
     }
 }
 
-Write-Host "Outdated AMD PSP detected. Removing..."
+Write-Output "Outdated AMD PSP detected. Removing..."
 
 foreach ($drv in $psp) {
-    Write-Host "Removing $($drv.PublishedName)"
+    Write-Output "Removing $($drv.PublishedName)"
     pnputil /delete-driver $drv.PublishedName /uninstall 
-    Write-Host "Deleted"
-    devmgmt.msc
-    tasklist | findstr /i mmc.exe
-    taskkill /f /im mmc.exe 
+    Write-Output "Deleted"
     pnputil /scan-devices /force
-    Write-Host "Scanned"
+    Write-Output "Scanned"
 }
 
-Write-Host "Done."
+Write-Output "Done."
