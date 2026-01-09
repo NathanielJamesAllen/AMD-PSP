@@ -1,4 +1,18 @@
 $text = pnputil /enum-drivers | Out-String
+$logDir = "C:\Temp\Logs"
+$logFile = "$logDir\remove_amdpsp.log"
+
+if (-not (Test-Path $logDir)) {
+    New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+}
+
+function Write-Log {
+    param ([string]$Message)
+    $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+    "$timestamp - $Message" | Tee-Object -FilePath $logFile -Append
+}
+
+"========== Script started ==========" | Out-File $logFile
 
 $drivers = [regex]::Matches(
     $text,
@@ -16,13 +30,14 @@ $parsed = foreach ($m in $drivers) {
     }
 }
 
-Write-Output "`n=== DEBUG: Parsed drivers ==="
+Write-Log "`n=== DEBUG: Parsed drivers ==="
 
 $psp = $parsed | Where-Object { $_.OriginalName -ieq "amdpsp.inf" }
-$psp | Format-Table -AutoSize
+
+Write-Log "$psp"
 
 if (-not $psp) {
-    Write-Output "No AMD PSP drivers found."
+    Write-Log "No AMD PSP drivers found."
     exit
 }
 
@@ -33,19 +48,19 @@ foreach ($drv in $psp) {
     $verObj = [version]$drv.Version
 
     if ($verObj -ge $minVersion) {
-        Write-Output "AMD PSP version $verObj is update to date. Exiting."
+        Write-Log "AMD PSP version $verObj is update to date. Exiting."
         exit
     }
 }
 
-Write-Output "Outdated AMD PSP detected. Removing..."
+Write-Log "Outdated AMD PSP detected. Removing..."
 
 foreach ($drv in $psp) {
-    Write-Output "Removing $($drv.PublishedName)"
+    Write-Log "Removing $($drv.PublishedName)"
     pnputil /delete-driver $drv.PublishedName /uninstall 
-    Write-Output "Deleted"
+    Write-Log "Deleted"
     pnputil /scan-devices /force
-    Write-Output "Scanned"
+    Write-Log "Scanned"
 }
 
 Write-Output "Done."
